@@ -1,0 +1,40 @@
+﻿# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.env
+
+# Rust
+target/
+
+# Node
+node_modules/
+
+# AI models and datasets
+models/*
+!models/.gitkeep
+datasets/
+*.onnx
+*.pt
+*.pth
+*.bin
+*.safetensors
+
+# Temporary files
+*.log
+*.tmp
+temp/
+outputs/
+recordings/
+
+# IDE and OS
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+
+# Secrets and local configuration
+*.key
+*.pem
+secrets/
