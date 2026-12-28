@@ -1,0 +1,11 @@
+{
+    "microphones": [
+        {
+            "microphone_id": "MIC_01",
+            "device_name": "Airdopes Joy",
+            "seat_id": "SEAT_01",
+            "seat_name": "Host",
+            "enabled": true
+        }
+    ]
+}
