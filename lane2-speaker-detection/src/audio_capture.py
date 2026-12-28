@@ -1,6 +1,6 @@
 
 import sounddevice as sd
-import numpy as np
+import queue
 
 
 class AudioCapture:
@@ -8,12 +8,14 @@ class AudioCapture:
         self.device_name = device_name
         self.sample_rate = sample_rate
         self.channels = channels
+        self.block_size = 480
+        self.audio_queue = queue.Queue()
         self.device_id = self.find_input_device()
+        self.stream = None
 
     def find_input_device(self):
         devices = sd.query_devices()
 
-        # Find the Airdopes Joy microphone
         for index, device in enumerate(devices):
             name = device["name"]
 
@@ -31,36 +33,50 @@ class AudioCapture:
             "Please connect your Airdopes Joy."
         )
 
-    def record_audio(self, duration=5):
-        print("Recording started. Speak now...")
+    def audio_callback(self, indata, frames, time_info, status):
+        if status:
+            print("Audio stream status:", status)
 
-        try:
-            audio = sd.rec(
-                int(duration * self.sample_rate),
-                samplerate=self.sample_rate,
-                channels=self.channels,
-                dtype="float32",
-                device=self.device_id
-            )
+        self.audio_queue.put(indata.copy())
 
-            sd.wait()
+    def start_stream(self):
+        self.stream = sd.InputStream(
+            device=self.device_id,
+            samplerate=self.sample_rate,
+            channels=self.channels,
+            blocksize=self.block_size,
+            dtype="float32",
+            callback=self.audio_callback
+        )
 
-            print("Recording completed!")
-            return audio
+        self.stream.start()
+        print("Continuous microphone streaming started!")
 
-        except Exception as error:
-            print("Audio recording failed:", error)
-            return None
+    def get_audio_frame(self):
+        return self.audio_queue.get()
+
+    def stop_stream(self):
+        if self.stream is not None:
+            self.stream.stop()
+            self.stream.close()
+            self.stream = None
+            print("Microphone streaming stopped.")
 
 
 if __name__ == "__main__":
     microphone = AudioCapture()
 
-    recorded_audio = microphone.record_audio(duration=5)
+    try:
+        microphone.start_stream()
 
-    if recorded_audio is not None:
-        peak_volume = np.max(np.abs(recorded_audio))
-        rms_volume = np.sqrt(np.mean(recorded_audio ** 2))
+        print("Speak into your microphone. Press Ctrl+C to stop.")
 
-        print("Peak volume:", float(peak_volume))
-        print("RMS volume:", float(rms_volume))
+        while True:
+            audio = microphone.get_audio_frame()
+            print("Audio frame received:", len(audio), "samples")
+
+    except KeyboardInterrupt:
+        print("\nStopping microphone...")
+
+    finally:
+        microphone.stop_stream()
